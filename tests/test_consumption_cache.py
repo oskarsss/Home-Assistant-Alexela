@@ -1,6 +1,6 @@
 """Cached consumption must survive restarts and expired tokens; bills must not."""
 import ast
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import logging
 from pathlib import Path
 from types import SimpleNamespace
@@ -12,7 +12,7 @@ import unittest
 SOURCE = Path(__file__).parents[1] / "custom_components/alexela/coordinator.py"
 METHODS = {
     "_async_update_data", "_has_snapshot", "_start_reauth", "_cached",
-    "_async_load_snapshot", "_async_update_consumption",
+    "_retain_chart_intervals", "_async_load_snapshot", "_async_update_consumption",
 }
 
 
@@ -46,7 +46,7 @@ methods = [n for n in cls.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunct
            and n.name in METHODS]
 assert {m.name for m in methods} == METHODS
 namespace: dict[str, Any] = {
-    "Any": Any, "datetime": datetime, "ZoneInfo": ZoneInfo,
+    "timedelta": timedelta, "Any": Any, "datetime": datetime, "ZoneInfo": ZoneInfo,
     "AlexelaAuthError": AuthError, "AlexelaConnectionError": ConnectionError_,
     "ConfigEntryAuthFailed": ConfigEntryAuthFailed, "UpdateFailed": UpdateFailed,
     "has_consumption_data": has_consumption_data,
@@ -87,6 +87,25 @@ def make(stored=None):
 
 
 class ConsumptionCacheTests(unittest.IsolatedAsyncioTestCase):
+    def test_short_poll_keeps_three_local_dates_and_applies_corrections(self):
+        client = make()
+        def point(day, value):
+            return {"start": f"2026-12-{day}T22:00:00+00:00", "kwh": value}
+
+        old = [point(day, 1) for day in (14, 15, 16, 17)]
+        client._last_valid = {"nord_pool": {
+            "interval_readings": old, "hourly_profile": old,
+        }}
+        summary = {"interval_readings": [point(17, 2), point(18, 3)]}
+        client._retain_chart_intervals(summary)
+        self.assertEqual(summary["interval_readings"],
+                         [point(16, 1), point(17, 2), point(18, 3)])
+        self.assertEqual(summary["hourly_profile"], old[-2:])
+        client._last_valid = {"nord_pool": summary}
+        empty = {}
+        client._retain_chart_intervals(empty)
+        self.assertEqual(empty, summary)
+
     async def test_success_persists_snapshot(self):
         client = make()
         data = await client._async_update_data()

@@ -140,14 +140,14 @@ views:
             graph_span: 48h
             span:
               end: day
-              offset: -1d
+              offset: "[[[ const a = states['sensor.alexela_electricity_15_minute_history']?.attributes.interval_readings || []; const last = Date.parse(a.at(-1)?.start); const fmt = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Riga'}); if (!Number.isFinite(last)) return '-1d'; const days = Math.round((Date.parse(fmt.format(new Date())) - Date.parse(fmt.format(last)))/86400000); return days > 0 ? '-'+days+'d' : '+0d'; ]]]"
             header:
               show: true
-              title: 15-minute consumption · latest available 48 hours
+              title: "[[[ const a = states['sensor.alexela_electricity_15_minute_history']?.attributes.interval_readings || []; const last = Date.parse(a.at(-1)?.start); const fmt = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Riga'}); const count = a.length; return '15-minute usage' + (Number.isFinite(last) ? ' · through ' + fmt.format(last) + ' · ' + count/4 + 'h available' : ' · awaiting data'); ]]]"
               show_states: false
             apex_config:
               chart:
-                height: 380
+                height: 300
               tooltip:
                 shared: true
               yaxis:
@@ -160,51 +160,57 @@ views:
                 name: 15-minute usage
                 type: column
                 color: "#2a78d6"
+                data_generator: return (entity.attributes.interval_readings || []).filter((point) => { const t = new Date(point.start).getTime(); return t >= start.getTime() && t <= end.getTime(); }).map((point) => [new Date(point.start).getTime(), point.kwh * 1000]);
                 unit: Wh
                 float_precision: 0
                 show:
                   legend_value: false
-                data_generator: |
-                  return (entity.attributes.interval_readings || [])
-                    .filter((point) => {
-                      const t = new Date(point.start).getTime();
-                      return t >= start.getTime() && t <= end.getTime();
-                    })
-                    .map((point) => [new Date(point.start).getTime(), point.kwh * 1000]);
               - entity: sensor.alexela_electricity_15_minute_history
                 name: Typical · weekday and time band
                 type: line
                 color: "#898781"
-                curve: smooth
-                stroke_width: 3
+                curve: monotoneCubic
+                stroke_width: 2
+                extend_to: false
+                data_generator: return (entity.attributes.hourly_profile || []).filter((point) => { const t = new Date(point.start).getTime(); return t >= start.getTime() && t <= end.getTime(); }).map((point) => [new Date(point.start).getTime(), point.kwh * 1000]);
                 unit: Wh
                 float_precision: 0
                 show:
                   legend_value: false
-                extend_to: false
-                data_generator: |
-                  return (entity.attributes.hourly_profile || [])
-                    .filter((point) => {
-                      const t = new Date(point.start).getTime();
-                      return t >= start.getTime() && t <= end.getTime();
-                    })
-                    .map((point) => [new Date(point.start).getTime(), point.kwh * 1000]);
+                stroke_dash: 4
             grid_options:
               columns: full
-              rows: 7
+              rows: auto
+            modern_tooltip:
+              time_format: ddd D MMM, HH:mm
+            range_selector:
+              presets:
+                - name: window24h
+                  label: 24h
+                  config:
+                    graph_span: 24h
+                - name: window48h
+                  label: 48h
+                  config:
+                    graph_span: 48h
+                - name: window72h
+                  label: 72h
+                  config:
+                    graph_span: 72h
+              default: window48h
+              adapt_period: false
           - type: custom:apexcharts-card
-            title: Daily consumption · last 30 days
             graph_span: 30d
             span:
               end: day
-              offset: -1d
+              offset: "[[[ const a = states['sensor.alexela_electricity_15_minute_history']?.attributes.daily_readings || []; const last = Date.parse(a.at(-1)?.start); const fmt = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Riga'}); if (!Number.isFinite(last)) return '-1d'; const days = Math.round((Date.parse(fmt.format(new Date())) - Date.parse(fmt.format(last)))/86400000); return days > 0 ? '-'+days+'d' : '+0d'; ]]]"
             header:
               show: true
-              title: Daily consumption · rolling 30 days
+              title: "[[[ const a = states['sensor.alexela_electricity_15_minute_history']?.attributes.daily_readings || []; const last = Date.parse(a.at(-1)?.start); const fmt = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Riga'}); const count = a.length; return 'Daily usage' + (Number.isFinite(last) ? ' · through ' + fmt.format(last) + ' · ' + count + 'd available' : ' · awaiting data'); ]]]"
               show_states: false
             apex_config:
               chart:
-                height: 380
+                height: 300
               tooltip:
                 shared: true
               yaxis:
@@ -218,27 +224,46 @@ views:
                 type: column
                 color: "#2a78d6"
                 float_precision: 2
+                data_generator: return (entity.attributes.daily_readings || []).map((point) => [new Date(point.start).getTime(), point.kwh]);
                 show:
                   legend_value: false
-                data_generator: |
-                  return (entity.attributes.daily_readings || [])
-                    .map((point) => [new Date(point.start).getTime(), point.kwh]);
               - entity: sensor.alexela_electricity_15_minute_history
                 name: Average daily usage · calendar month
                 type: line
                 color: "#898781"
-                curve: smooth
-                stroke_width: 3
+                curve: stepline
+                stroke_width: 2
                 float_precision: 2
                 extend_to: false
+                data_generator: return (entity.attributes.monthly_daily_profile || []).map((point) => [new Date(point.start).getTime(), point.kwh]);
                 show:
                   legend_value: false
-                data_generator: |
-                  return (entity.attributes.monthly_daily_profile || [])
-                    .map((point) => [new Date(point.start).getTime(), point.kwh]);
+                stroke_dash: 4
             grid_options:
               columns: full
-              rows: 7
+              rows: auto
+            modern_tooltip:
+              time_format: ddd D MMM YYYY
+            range_selector:
+              presets:
+                - name: window7d
+                  label: 7d
+                  config:
+                    graph_span: 7d
+                - name: window14d
+                  label: 14d
+                  config:
+                    graph_span: 14d
+                - name: window30d
+                  label: 30d
+                  config:
+                    graph_span: 30d
+                - name: window90d
+                  label: 90d
+                  config:
+                    graph_span: 90d
+              default: window30d
+              adapt_period: false
 
       - type: grid
         cards:
@@ -423,12 +448,12 @@ views:
               columns: full
               rows: 7
           - type: statistics-graph
-            title: Daily consumption · 90 days
+            title: Daily consumption · 180 days
             entities:
               - entity: alexela:REPLACE_WITH_CRM_ID_electricity_energy
                 name: kWh
                 color: "#2a78d6"
-            days_to_show: 90
+            days_to_show: 180
             chart_type: bar
             stat_types:
               - change

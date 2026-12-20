@@ -1111,11 +1111,11 @@ class AlexelaStatisticsImporter:
             ],
             "daily_readings": [
                 {"start": start.isoformat(), "kwh": value}
-                for start, value in daily_energy[-45:]
+                for start, value in daily_energy[-90:]
             ],
             "monthly_daily_profile": [
                 {"start": start.isoformat(), "kwh": value}
-                for start, value in (daily_profile or [])[-45:]
+                for start, value in (daily_profile or [])[-90:]
             ],
             "daily_average": daily_average,
             "latest_day": latest_day[0].isoformat() if latest_day else None,

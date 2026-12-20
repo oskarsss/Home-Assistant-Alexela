@@ -5,6 +5,15 @@ Unofficial Home Assistant custom integration for electricity consumption data fr
 > [!WARNING]
 > This project uses an undocumented/private Alexela API. Alexela can change the endpoints or authentication behavior at any time. This project is not affiliated with or endorsed by Alexela.
 
+## Chart update (v0.3.26)
+
+The [dashboard example](custom_components/alexela/dashboard_examples/nord_pool_comparison.yaml)
+offers 24/48/72 hours and 7/14/30/90 days through the latest readings,
+plus 180 days of daily consumption from recorder statistics. Short polls
+retain the previous three local dates of quarter-hour data including revised
+readings. Allow a full import to populate the charts. Missing intervals stay blank.
+Restart Home Assistant after upgrading and copy the example cards to existing dashboards.
+
 ## Features
 
 - Maintains Alexela's rotating JWT chain using `GET /login/refreshJwt`.
@@ -342,8 +351,8 @@ HACS installs two ready-to-copy examples inside
 
 HACS custom integrations are installed under `custom_components/`; they do not
 automatically edit a user's dashboard. The full example uses built-in cards
-except for its latest-48-hour and mixed daily-usage/all-history-average charts,
-which require the **Energy Custom Graph** card from HACS. See the examples'
+except for its quarter-hour and mixed daily-usage/all-history-average charts,
+which require the **ApexCharts Card 3.2.0 or newer** card from HACS. See the examples'
 [`README`](custom_components/alexela/dashboard_examples/README.md) for setup
 and portability details.
 

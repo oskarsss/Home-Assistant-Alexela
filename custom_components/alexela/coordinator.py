@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -202,6 +202,24 @@ class AlexelaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._last_valid = stored["data"]
             self._last_valid_at = stored.get("fetched_at")
 
+    def _retain_chart_intervals(self, summary: dict[str, Any]) -> None:
+        """Keep three Riga dates across short polls without extra API calls."""
+        previous = (self._last_valid or {}).get(NORD_POOL_SUMMARY_KEY) or {}
+        if not previous.get("interval_readings"):
+            return
+        zone = ZoneInfo(PORTAL_TIME_ZONE)
+        # Later imports win for revised readings. Keep genuine gaps empty.
+        readings = previous["interval_readings"] + summary.get("interval_readings", [])
+        latest = max(datetime.fromisoformat(row["start"]) for row in readings)
+        cutoff = latest.astimezone(zone).date() - timedelta(days=2)
+        for key in ("interval_readings", "hourly_profile"):
+            merged = {}
+            for row in previous.get(key, []) + summary.get(key, []):
+                stamp = datetime.fromisoformat(row["start"])
+                if stamp.astimezone(zone).date() >= cutoff:
+                    merged[stamp] = row
+            summary[key] = [merged[stamp] for stamp in sorted(merged)]
+
     async def _async_update_consumption(self) -> dict[str, Any]:
         await self._async_load_snapshot()
         try:
@@ -253,6 +271,7 @@ class AlexelaCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             # take them down with it.
             try:
                 summary = await self.statistics.async_update(data)
+                self._retain_chart_intervals(summary)
                 data[NORD_POOL_SUMMARY_KEY] = summary
             except AlexelaAuthError as err:
                 if not self._has_snapshot():
