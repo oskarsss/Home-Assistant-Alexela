@@ -28,7 +28,7 @@ displayed difference reconciles with the two displayed totals.
 ### Install
 
 1. Install **ApexCharts Card 3.2.0 or newer** from HACS. It renders the native 15-minute chart
-   in Wh and the rolling daily chart in kWh, including both reference profiles. The native daily statistics graph spans 180 days. Chart windows end on the latest published Riga date. Short histories leave gaps.
+   in Wh and the rolling daily chart in kWh, including both reference profiles. The native daily statistics graph spans 180 days. Chart windows end on the latest published Riga date. Short histories leave gaps. Daily bars and their reference values use local noon to keep the first day visible across daylight-saving changes.
 2. Open `nord_pool_comparison.yaml` and replace every
    `REPLACE_WITH_CRM_ID` with the CRM ID configured in Alexela.
 3. Create or open a dashboard, choose **Edit dashboard -> Raw configuration

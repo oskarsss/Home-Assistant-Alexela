@@ -5,7 +5,7 @@ Unofficial Home Assistant custom integration for electricity consumption data fr
 > [!WARNING]
 > This project uses an undocumented/private Alexela API. Alexela can change the endpoints or authentication behavior at any time. This project is not affiliated with or endorsed by Alexela.
 
-## Chart update (v0.3.26)
+## Chart update (v0.3.27)
 
 The [dashboard example](custom_components/alexela/dashboard_examples/nord_pool_comparison.yaml)
 offers 24/48/72 hours and 7/14/30/90 days through the latest readings,

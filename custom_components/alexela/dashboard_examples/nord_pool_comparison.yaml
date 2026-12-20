@@ -224,7 +224,7 @@ views:
                 type: column
                 color: "#2a78d6"
                 float_precision: 2
-                data_generator: return (entity.attributes.daily_readings || []).map((point) => [new Date(point.start).getTime(), point.kwh]);
+                data_generator: return (entity.attributes.daily_readings || []).map((point) => [new Date(point.start).setHours(12, 0, 0, 0), point.kwh]);
                 show:
                   legend_value: false
               - entity: sensor.alexela_electricity_15_minute_history
@@ -235,7 +235,7 @@ views:
                 stroke_width: 2
                 float_precision: 2
                 extend_to: false
-                data_generator: return (entity.attributes.monthly_daily_profile || []).map((point) => [new Date(point.start).getTime(), point.kwh]);
+                data_generator: return (entity.attributes.monthly_daily_profile || []).map((point) => [new Date(point.start).setHours(12, 0, 0, 0), point.kwh]);
                 show:
                   legend_value: false
                 stroke_dash: 4
